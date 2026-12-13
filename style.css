@@ -1,0 +1,25 @@
+:root{--g:#008751;--y:#fcd116;--r:#e8112d;--n:#141a2b;--i:#fff8e7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--n);color:var(--i);font:500 1.05rem/1.55 Fredoka,system-ui,sans-serif}
+a{color:var(--y)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;max-width:1000px;margin:auto}
+.logo{font-size:1.5rem;font-weight:700;color:var(--i);text-decoration:none}.logo b{color:var(--y)}
+nav a{margin-left:16px;text-decoration:none;color:var(--i)}nav a:hover{color:var(--y)}
+.tri{display:flex;height:6px}.tri i{flex:1}.tri i:nth-child(1){background:var(--g)}.tri i:nth-child(2){background:var(--y)}.tri i:nth-child(3){background:var(--r)}
+main{max-width:1000px;margin:auto;padding:20px}
+h1{font-size:clamp(2.2rem,7vw,3.8rem);line-height:1.05;margin:.3em 0}
+h2{font-size:1.5rem;margin:1.6em 0 .4em}
+.lead{font-size:1.2rem;max-width:34em;opacity:.92}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:20px 0}
+.card{display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:20px;color:#fff;text-decoration:none;min-height:210px;transition:transform .15s}
+.card:hover{transform:translateY(-4px)}
+.card .em{font-size:3.2rem;line-height:1}
+.card h3{margin:0;font-size:1.4rem}.card p{margin:0;opacity:.95;font-size:.95rem;flex:1}
+.card .go{align-self:flex-start;background:var(--y);color:var(--n);font-weight:700;padding:6px 16px;border-radius:12px}
+.cadre{width:100%;height:clamp(480px,78vh,720px);border:0;border-radius:16px;background:#000;display:block}
+.btn{display:inline-block;background:var(--r);color:#fff;text-decoration:none;font-weight:700;padding:8px 20px;border-radius:12px;margin:10px 0}
+.ad{margin:28px auto;text-align:center;max-width:728px}.ad:empty{display:none}.ad small{display:block;opacity:.6;font-size:.8rem;margin-bottom:4px}
+article p,article li{max-width:42em}
+footer{text-align:center;padding:30px 20px;opacity:.85}footer a{margin:0 8px}
+a:focus-visible,.btn:focus-visible,.card:focus-visible{outline:3px solid var(--y);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}

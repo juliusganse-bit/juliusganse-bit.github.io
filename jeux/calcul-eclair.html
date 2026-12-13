@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Calcul Éclair – Le défi du marché</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<!-- ===== ADSENSE H5 GAMES ADS (à activer après approbation) =====
+     1) Remplace ca-pub-XXXXXXXXXXXXXXXX par ton identifiant éditeur
+     2) Décommente la balise <script async> ci-dessous
+     3) Mets ADS_ENABLED = true dans le code du jeu
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+-->
+<script>window.adsbygoogle=window.adsbygoogle||[];var adBreak=adConfig=function(o){adsbygoogle.push(o)};</script>
+<style>
+:root{--g:#008751;--y:#fcd116;--r:#e8112d;--n:#141a2b;--i:#fff8e7;box-sizing:border-box}
+*{box-sizing:inherit}
+html,body{margin:0;height:100%}
+body{background:linear-gradient(160deg,#0b5a3a,#141a2b);color:var(--i);font-family:Fredoka,system-ui,sans-serif;display:flex;justify-content:center;user-select:none;-webkit-user-select:none;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{width:min(100%,480px);display:flex;flex-direction:column;gap:14px;padding:16px;position:relative}
+#hud{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:1.15rem}
+.coin{display:inline-block;width:.85em;height:.85em;border-radius:50%;background:var(--y);border:3px solid #b5860f;margin-right:.3em;vertical-align:-.1em}
+#bar{height:12px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden}
+#fill{display:block;height:100%;width:100%;background:var(--y);transform-origin:left}
+#qa{background:var(--i);color:var(--n);border-radius:20px;padding:22px 16px;text-align:center;min-height:170px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+#ctx{font-size:1.05rem;font-weight:500;opacity:.75;min-height:1.4em}
+#q{font-size:clamp(2.2rem,11vw,3.2rem);font-weight:700;line-height:1.1}
+#ans{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#ans button{font:inherit;font-weight:700;font-size:1.6rem;padding:20px 8px;border:0;border-radius:16px;background:#fff;color:var(--n);cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.28)}
+#ans button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+#ans button.good{background:var(--g);color:#fff}
+#ans button.bad{background:var(--r);color:#fff;animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){#ans button.bad{animation:none}}
+#stk{min-height:1.5em;text-align:center;font-weight:700;color:var(--y)}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:rgba(20,26,43,.93)}
+#ov[hidden],#rev[hidden]{display:none}
+h1{margin:0;font-size:2.6rem;line-height:1;color:var(--y)}
+#ov p{margin:0;max-width:30ch;line-height:1.35;font-size:1.1rem}
+#ov button{font:inherit;font-weight:700;border:0;border-radius:16px;cursor:pointer;padding:12px 36px;font-size:1.4rem;background:var(--r);color:#fff}
+#ov #rev{background:var(--y);color:var(--n);font-size:1.1rem}
+button:focus-visible{outline:3px solid var(--y);outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <div id="hud"><span id="hp"></span><span id="lv"></span><span id="cn"></span></div>
+  <div id="bar"><i id="fill"></i></div>
+  <div id="qa" aria-live="polite"><div id="ctx"></div><div id="q"></div></div>
+  <div id="ans"></div>
+  <div id="stk"></div>
+</main>
+<div id="ov">
+  <h1 id="t">Calcul Éclair</h1>
+  <p id="m1">Réponds vite aux calculs du marché de Dantokpa. Tu as 3 cœurs. Les niveaux montent vite, et dès le niveau 6 les calculs deviennent sérieux !</p>
+  <p id="m2"></p>
+  <button id="go">Jouer</button>
+  <button id="rev" hidden>Regarder une pub : +1 cœur</button>
+  <small>Touches 1 à 4 au clavier</small>
+</div>
+<script>
+// ================= RÉGLAGE PUBLICITÉS =================
+const ADS_ENABLED = false; // passe à true quand AdSense H5 Games Ads est approuvé
+const $ = id => document.getElementById(id);
+function showInterstitial(done){
+  if(!ADS_ENABLED) return done();
+  let f=0; const e=()=>{ if(!f){ f=1; done(); } };
+  adBreak({type:'next', name:'fin-calcul', adBreakDone:e});
+  setTimeout(e,4000); // on ne bloque jamais le joueur
+}
+function setupRewarded(){
+  const b=$('rev'); b.hidden=true;
+  if(!ADS_ENABLED || run.rev) return;
+  adBreak({type:'reward', name:'coeur-bonus',
+    beforeReward:s=>{ b.hidden=false; b.onclick=()=>{ b.hidden=true; s(); }; },
+    adViewed:()=>revive(), adDismissed:()=>{}});
+}
+
+// ================= DONNÉES =================
+let S={coins:0,best:0};
+try{ Object.assign(S,JSON.parse(localStorage.calcul)); }catch(e){}
+const save=()=>{ try{ localStorage.calcul=JSON.stringify(S); }catch(e){} };
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const fmt=v=>v.toLocaleString('fr-FR')+(run&&run.cur&&run.cur.u||'');
+const ITEMS=['mangues','ananas','sachets de gari','pagnes','beignets','oranges'];
+
+// ===== LES TYPES DE QUESTIONS : pour en ajouter, copie une ligne =====
+// l = niveau d’apparition, f(L) renvoie {q:question, a:réponse, c:contexte (option), u:unité (option)}
+const TYPES=[
+ {l:1,f:L=>{const a=R(1,8+L*2),b=R(1,8+L*2);return{q:a+' + '+b,a:a+b}}},
+ {l:1,f:L=>{const a=R(3,12+L*3),b=R(1,a);return{q:a+' − '+b,a:a-b}}},
+ {l:3,f:L=>{const a=R(2,4+L),b=R(2,9);return{q:a+' × '+b,a:a*b}}},
+ {l:4,f:L=>{const n=R(2,6),p=R(1,12)*50;return{c:n+' '+ITEMS[R(0,5)]+' à '+p+' FCFA chacun',q:'Total ?',a:n*p,u:' FCFA'}}},
+ {l:5,f:L=>{const b=R(2,9),r=R(2,6+L);return{q:(b*r)+' ÷ '+b,a:r}}},
+ {l:6,f:L=>{const a=R(2,9+L*2),b=R(2,9+L*2);return{q:a+' + ? = '+(a+b),a:b}}},
+ {l:6,f:L=>{const a=R(2,9+L),b=R(2,9+L*2);return{q:'? − '+a+' = '+b,a:a+b}}},
+ {l:6,f:L=>{const a=R(11,19),b=R(2,9);return{q:a+' × '+b,a:a*b}}},
+ {l:7,f:L=>{const a=R(2,9),b=R(2,9);return{q:'? × '+a+' = '+(a*b),a:b}}},
+ {l:7,f:L=>{const a=R(3,9),b=R(3,9),c=R(1,a*b-1);return{q:a+' × '+b+' − '+c,a:a*b-c}}},
+ {l:8,f:L=>{const pay=[500,1000,2000,5000][R(0,3)],cost=R(1,pay/50-1)*50;return{c:'Tu paies '+pay+' FCFA pour un article à '+cost+' FCFA',q:'Monnaie rendue ?',a:pay-cost,u:' FCFA'}}},
+ {l:9,f:L=>{const a=R(2,20),b=R(2,9),c=R(2,9);return{c:'Attention à la priorité !',q:a+' + '+b+' × '+c,a:a+b*c}}},
+ {l:10,f:L=>{const n=R(3,15);return{q:'√'+(n*n),a:n}}},
+ {l:11,f:L=>{const n=R(3,15);return{q:n+'²',a:n*n}}},
+ {l:12,f:L=>{const a=R(2,9),b=R(2,9),c=R(2,9);return{c:'Calcule d’abord les parenthèses',q:'('+a+' + '+b+') × '+c,a:(a+b)*c}}},
+ {l:12,f:L=>{const p=[10,20,25,50][R(0,3)],b=R(1,12)*20;return{q:p+' % de '+b,a:p*b/100}}}
+];
+
+// ================= JEU =================
+let run={hp:0,ok:0,streak:0,score:0,earn:0,rev:0,cur:null,locked:true,raf:0,over:true};
+const lvl=()=>run.ok<10?1+(run.ok/2|0):Math.min(6+((run.ok-10)/4|0),15); // niveau 6 dès 10 bonnes réponses
+
+function choices(a){
+  const unit=a>=500?50:a>=100?10:1;
+  const ds=[1,-1,2,-2,3,-3,5,-5,10,-10].sort(()=>Math.random()-.5);
+  const set=[a];
+  for(const d of ds){ const v=a+d*unit; if(v>=0&&!set.includes(v)&&set.length<4) set.push(v); }
+  return set.sort(()=>Math.random()-.5);
+}
+function hud(){
+  $('hp').textContent='❤️'.repeat(Math.max(0,run.hp))+'🖤'.repeat(Math.max(0,3-run.hp));
+  $('lv').textContent='Niveau '+lvl();
+  $('cn').innerHTML='<i class="coin"></i>'+(S.coins+run.earn);
+  $('stk').textContent=run.streak>=2?'🔥 '+run.streak+' de suite !':'';
+}
+function next(){
+  if(run.over) return;
+  const L=lvl(), pool=TYPES.filter(t=>t.l<=L);
+  const w=pool.map(t=>t.l>=6?6:1); let r=Math.random()*w.reduce((a,b)=>a+b), t=pool[0];
+  for(let i=0;i<pool.length;i++){ if((r-=w[i])<0){ t=pool[i]; break; } }
+  const c=t.f(L); run.cur=c;
+  $('ctx').textContent=c.c||'Calcule !';
+  $('q').textContent=c.q;
+  $('ans').innerHTML='';
+  choices(c.a).forEach((v,i)=>{
+    const b=document.createElement('button');
+    b.textContent=fmt(v); b.dataset.v=v; b.dataset.k=i+1;
+    b.onclick=()=>pick(v,b);
+    $('ans').appendChild(b);
+  });
+  run.dur=Math.max(4,11-L*.45); run.t0=performance.now(); run.locked=false;
+  hud(); tick();
+}
+function tick(){
+  cancelAnimationFrame(run.raf);
+  const f=()=>{
+    if(run.locked||run.over) return;
+    const left=1-(performance.now()-run.t0)/1000/run.dur;
+    $('fill').style.transform='scaleX('+Math.max(0,left)+')';
+    $('fill').style.background=left<.3?'var(--r)':'var(--y)';
+    if(left<=0){ run.locked=true; wrong(null); return; }
+    run.raf=requestAnimationFrame(f);
+  };
+  run.raf=requestAnimationFrame(f);
+}
+function pick(v,b){
+  if(run.locked||run.over) return;
+  run.locked=true; cancelAnimationFrame(run.raf);
+  if(v===run.cur.a){
+    const left=1-(performance.now()-run.t0)/1000/run.dur;
+    run.ok++; run.streak++;
+    run.earn+=1+(left>.5?1:0)+(run.streak>=5?1:0);
+    run.score+=10*lvl()+(left>.5?5:0);
+    b.classList.add('good'); hud();
+    setTimeout(next,450);
+  }else wrong(b);
+}
+function wrong(b){
+  run.hp--; run.streak=0;
+  if(b) b.classList.add('bad');
+  [...$('ans').children].forEach(x=>{ if(+x.dataset.v===run.cur.a) x.classList.add('good'); });
+  hud();
+  setTimeout(run.hp<=0?over:next,run.hp<=0?900:1000);
+}
+function start(){
+  run={hp:3,ok:0,streak:0,score:0,earn:0,rev:0,cur:null,locked:true,raf:0,over:false};
+  $('ov').hidden=true; $('rev').hidden=true; next();
+}
+function over(){
+  run.over=true; cancelAnimationFrame(run.raf);
+  S.coins+=run.earn; if(run.score>S.best) S.best=run.score; save();
+  showInterstitial(()=>{
+    $('t').textContent='Partie terminée';
+    $('m1').textContent='Score : '+run.score+' (record : '+S.best+')';
+    $('m2').textContent=run.ok+' bonnes réponses, +'+run.earn+' pièces gagnées';
+    $('go').textContent='Rejouer';
+    $('ov').hidden=false;
+    setupRewarded();
+  });
+}
+function revive(){
+  run.rev=1; run.hp=1; run.over=false; run.earn=0;
+  $('ov').hidden=true; $('rev').hidden=true; next();
+}
+$('go').onclick=start;
+addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!$('ov').hidden) return start();
+  const b=document.querySelector('#ans button[data-k="'+e.key+'"]');
+  if(b&&$('ov').hidden) b.click();
+});
+hud();
+if(S.best) $('m2').textContent='Ton record : '+S.best;
+</script>
+</body>
+</html>

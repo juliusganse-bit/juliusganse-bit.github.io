@@ -1,0 +1,36 @@
+JULIUS VIBES GAMES - mode d'emploi
+
+1) TON E-MAIL (obligatoire avant la mise en ligne)
+   Dans le dossier du site, lance :
+   sed -i 's/TON-EMAIL@exemple.com/ton.vrai.email@gmail.com/g' contact.html confidentialite.html
+
+2) MISE EN LIGNE GRATUITE (le plus simple : Netlify)
+   - Va sur https://app.netlify.com/drop
+   - Glisse le DOSSIER du site (dézippé) dans la page. Le site est en ligne.
+   - Plus tard : Domain management > ajoute ton nom de domaine.
+
+   Autre option, GitHub Pages (remplace TON-PSEUDO) :
+   git init
+   git add .
+   git commit -m "Premier envoi"
+   git branch -M main
+   git remote add origin https://github.com/TON-PSEUDO/julius-vibes-games.git
+   git push -u origin main
+   Puis sur GitHub : Settings > Pages > Branch : main, dossier : / (root) > Save.
+
+3) ADSENSE (après avoir mis le site en ligne et demandé l'accès sur adsense.google.com)
+   Remplace l'identifiant partout (remplace 1234567890123456 par TES chiffres) :
+   sed -i 's/ca-pub-XXXXXXXXXXXXXXXX/ca-pub-1234567890123456/g' *.html jeux/*.html pubs.js
+   sed -i 's/pub-XXXXXXXXXXXXXXXX/pub-1234567890123456/g' ads.txt
+   Puis, une fois le site accepté et les blocs d'annonces créés dans AdSense, ouvre pubs.js :
+   mets actif:true pour adsense et colle les numéros de blocs dans slots (milieu et bas).
+
+4) ADSTERRA
+   Colle le code de ta bannière 300x250 dans pubs/adsterra-300x250.html, puis mets adsterra.actif à true dans pubs.js.
+   N'utilise PAS les pop-unders, la social bar ni les liens directs si tu veux garder AdSense.
+
+5) PUBS DANS LES JEUX (H5 Games Ads, sur candidature)
+   Dans chaque fichier de jeux/ : décommente la balise <script async> en haut, mets ADS_ENABLED = true
+   (ça concerne calcul-eclair, cotonou-city et chasse-au-pere-noel). Ne le fais qu'après approbation.
+
+Les pubs de pubs.js sont à distance des jeux : ne les rapproche pas du cadre de jeu.
